@@ -16,7 +16,7 @@ pipeline {
       steps { dir('backend') { sh 'mvn -B clean verify' } }
       post { always { junit allowEmptyResults:true,testResults:'backend/target/surefire-reports/*.xml' } }
     }
-    stage('Frontend Build') { steps { dir('frontend') { sh 'npm ci'; sh 'npm run build' } } }
+    stage('Frontend Build') { steps { dir('frontend') { sh 'npm install --package-lock-only && npm ci'; sh 'npm run build' } } }
     stage('SonarQube Analysis') {
       when { branch 'main' }
       steps { withSonarQubeEnv('sonarqube') { sh 'mvn -B -f backend/pom.xml sonar:sonar -Dsonar.projectKey=employee-management' } }
@@ -25,7 +25,14 @@ pipeline {
       when { branch 'main' }
       steps { timeout(time:5,unit:'MINUTES') { waitForQualityGate abortPipeline:true } }
     }
-    stage('Trivy Filesystem Scan') { steps { sh 'trivy fs --no-progress --exit-code 1 --severity "$TRIVY_SEVERITY" --ignore-unfixed .' } }
+    stage('Trivy Filesystem Scan') {
+      steps {
+        sh '''
+          trivy fs --scanners vuln,secret,misconfig --no-progress --exit-code 1 \
+            --severity "$TRIVY_SEVERITY" --ignore-unfixed .
+        '''
+      }
+    }
     stage('Build Images') {
       when { branch 'main' }
       steps {
