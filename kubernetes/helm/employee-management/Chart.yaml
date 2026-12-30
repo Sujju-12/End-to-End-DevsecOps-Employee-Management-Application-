@@ -1,0 +1,6 @@
+apiVersion: v2
+name: employee-management
+description: Employee Management deployed by the DevSecOps pipeline
+type: application
+version: 0.1.0
+appVersion: "0.1.0"

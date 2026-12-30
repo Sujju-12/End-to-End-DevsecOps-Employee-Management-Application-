@@ -1,0 +1,22 @@
+services:
+  employee-api:
+    build: { context: ../backend }
+    image: employee-api:local
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://${SUPABASE_DB_HOST}:${SUPABASE_DB_PORT}/${SUPABASE_DB_NAME}?sslmode=${SUPABASE_SSLMODE:-require}
+      SPRING_DATASOURCE_USERNAME: ${SUPABASE_DB_USER}
+      SPRING_DATASOURCE_PASSWORD: ${SUPABASE_DB_PASSWORD}
+      APP_VERSION: local
+    ports: ["8080:8080"]
+    networks: [app]
+    restart: unless-stopped
+  employee-ui:
+    build: { context: ../frontend }
+    image: employee-ui:local
+    ports: ["8088:8080"]
+    depends_on: [employee-api]
+    networks: [app]
+    restart: unless-stopped
+networks:
+  app:
+    driver: bridge
